@@ -1899,7 +1899,6 @@
 
         // Immediately Trigger Login/Signup Modal Once Per Session
         window.addEventListener('DOMContentLoaded', () => {
-            logPageVisit();
             if (!sessionStorage.getItem('uefi_initial_auth_seen')) {
                 setTimeout(() => {
                     openAuthModal('signup'); // Opens the modal immediately upon first landing
@@ -1923,17 +1922,8 @@
             sessionStorage.setItem('uefi_popup_seen', 'true');
         }
 
-        async function continueFromPopup() {
-            const email = emailInput.value.trim();
-            if (email) {
-                try {
-                    await supabaseClient
-                        .from('masterclass_leads')
-                        .insert([{ email: email, source: '10s_popup' }]);
-                } catch (err) {
-                    console.warn('Lead insert failed:', err);
-                }
-            }
+        function continueFromPopup() {
+            const email = emailInput.value;
             closePopup();
             openAuthModal('signup');
             if (email) {
@@ -1989,6 +1979,7 @@
             }
         }
     </script>
+
     
     <!-- GoatCounter Analytics -->
     <script data-goatcounter="https://uefiglobal.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
