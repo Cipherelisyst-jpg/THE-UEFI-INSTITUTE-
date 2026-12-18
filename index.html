@@ -1878,20 +1878,23 @@
             <div class="faq-answer">Parents or guardians can link their accounts to a student profile to receive weekly automated reports on module completion and assessment scores.</div>
         </details>
     </section>
-
 <!-- JAVASCRIPT -->
     <script>
-        // Supabase Client Setup
+        // Supabase Client Setup (safe fallback so UI popups never break)
         const SUPABASE_URL = 'https://risdbiexzctvcvnfqgmx.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_koGWMmCxJ8l1sT1E6j_FfQ_4Obi-otk';
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+        const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+            : null;
 
         // Log Page Visit to Supabase
         async function logPageVisit() {
+            if (!supabaseClient) return;
             try {
-                await supabaseClient
+                const { error } = await supabaseClient
                     .from('page_visits')
                     .insert([{ page_name: 'index.html' }]);
+                if (error) console.warn('Page visit insert error:', error.message);
             } catch (err) {
                 console.warn('Page visit log failed:', err);
             }
@@ -1899,6 +1902,7 @@
 
         // Immediately Trigger Login/Signup Modal Once Per Session
         window.addEventListener('DOMContentLoaded', () => {
+            logPageVisit();
             if (!sessionStorage.getItem('uefi_initial_auth_seen')) {
                 setTimeout(() => {
                     openAuthModal('signup'); // Opens the modal immediately upon first landing
@@ -1922,8 +1926,18 @@
             sessionStorage.setItem('uefi_popup_seen', 'true');
         }
 
-        function continueFromPopup() {
-            const email = emailInput.value;
+        async function continueFromPopup() {
+            const email = emailInput.value.trim();
+            if (email && supabaseClient) {
+                try {
+                    const { error } = await supabaseClient
+                        .from('masterclass_leads')
+                        .insert([{ email: email, source: '10s_popup' }]);
+                    if (error) console.warn('Masterclass lead insert error:', error.message);
+                } catch (err) {
+                    console.warn('Lead insert failed:', err);
+                }
+            }
             closePopup();
             openAuthModal('signup');
             if (email) {
