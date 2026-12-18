@@ -1879,56 +1879,116 @@
         </details>
     </section>
 
-    <!-- AUTHENTICATION MODAL -->
-    <div class="modal-overlay" id="authModal">
-        <div class="modal-container">
-            <button 
-                style="position:absolute; top:20px; right:20px; background:none; border:none; font-size:24px; cursor:pointer;"
-                onclick="closeAuthModal()"
-            >&times;</button>
-            
-            <div class="modal-tabs">
-                <button class="tab-btn-auth active" id="tabBtnLogin" onclick="switchAuthMode('login')">Log In</button>
-                <button class="tab-btn-auth" id="tabBtnSignup" onclick="switchAuthMode('signup')">Sign Up</button>
-            </div>
-            
-            <!-- Login Pane -->
-            <div id="loginViewPane">
-                <h2 class="serif" style="font-size:28px; margin-bottom: 24px;">Welcome Back</h2>
-                <form onsubmit="handleAuth(event)">
-                    <input type="email" class="form-input" id="authEmail" placeholder="Email Address" required>
-                    <input type="password" class="form-input" placeholder="Password" required>
-                    <button type="submit" class="btn-solid-dark">Log In</button>
-                </form>
-                
-                <div style="text-align: center; margin: 20px 0; color: #94a3b8; font-size: 12px; text-transform: uppercase;">or continue with google</div>
-                
-                <!-- Google SSO -->
-                <div style="display: flex; justify-content: center;">
-                    <div 
-                        id="g_id_onload"
-                        data-client_id="364917808477-afe7jv30ki4r6ld2g5rm6a2dt5kuma3l.apps.googleusercontent.com"
-                        data-context="signin"
-                        data-ux_mode="popup"
-                        data-callback="handleGoogleResponse"
-                        data-auto_select="false"
-                    ></div>
-                    <div class="g_id_signin" data-type="standard" data-theme="outline" data-size="large"></div>
-                </div>
-            </div>
-            
-            <!-- Signup Pane -->
-            <div id="signupViewPane" class="hidden-pane">
-                <h2 class="serif" style="font-size:28px; margin-bottom: 24px;">Join The Academy</h2>
-                <form onsubmit="handleAuth(event)">
-                    <input type="text" class="form-input" placeholder="Full Name" required>
-                    <input type="email" class="form-input" placeholder="Email Address" required>
-                    <input type="password" class="form-input" placeholder="Create Password" required>
-                    <button type="submit" class="btn-solid-dark">Create Account</button>
-                </form>
-            </div>
-        </div>
-    </div>
+<!-- JAVASCRIPT -->
+    <script>
+        // Supabase Client Setup
+        const SUPABASE_URL = 'https://risdbiexzctvcvnfqgmx.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_koGWMmCxJ8l1sT1E6j_FfQ_4Obi-otk';
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+        // Log Page Visit to Supabase
+        async function logPageVisit() {
+            try {
+                await supabaseClient
+                    .from('page_visits')
+                    .insert([{ page_name: 'index.html' }]);
+            } catch (err) {
+                console.warn('Page visit log failed:', err);
+            }
+        }
+
+        // Immediately Trigger Login/Signup Modal Once Per Session
+        window.addEventListener('DOMContentLoaded', () => {
+            logPageVisit();
+            if (!sessionStorage.getItem('uefi_initial_auth_seen')) {
+                setTimeout(() => {
+                    openAuthModal('signup'); // Opens the modal immediately upon first landing
+                    sessionStorage.setItem('uefi_initial_auth_seen', 'true');
+                }, 500);
+            }
+        });
+
+        // 1. 10-Second Lead Popup Logic
+        const popup = document.getElementById('leadPopup');
+        const emailInput = document.getElementById('popupEmail');
+
+        setTimeout(() => {
+            if (!sessionStorage.getItem('uefi_popup_seen')) {
+                popup.classList.add('active');
+            }
+        }, 10000); // 10 seconds
+
+        function closePopup() {
+            popup.classList.remove('active');
+            sessionStorage.setItem('uefi_popup_seen', 'true');
+        }
+
+        async function continueFromPopup() {
+            const email = emailInput.value.trim();
+            if (email) {
+                try {
+                    await supabaseClient
+                        .from('masterclass_leads')
+                        .insert([{ email: email, source: '10s_popup' }]);
+                } catch (err) {
+                    console.warn('Lead insert failed:', err);
+                }
+            }
+            closePopup();
+            openAuthModal('signup');
+            if (email) {
+                document.querySelector('#signupViewPane input[type="email"]').value = email;
+            }
+        }
+
+        // 2. Features Tab Switcher
+        function switchTab(btn, imageSrc) {
+            document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+            // document.getElementById('featureImage').src = imageSrc;
+        }
+
+        // 3. Authentication Modal Logic
+        const authModal = document.getElementById('authModal');
+        const loginPane = document.getElementById('loginViewPane');
+        const signupPane = document.getElementById('signupViewPane');
+        const tabLogin = document.getElementById('tabBtnLogin');
+        const tabSignup = document.getElementById('tabBtnSignup');
+
+        function openAuthModal(mode) {
+            authModal.classList.add('active');
+            switchAuthMode(mode);
+        }
+
+        function closeAuthModal() {
+            authModal.classList.remove('active');
+        }
+
+        function switchAuthMode(mode) {
+            if (mode === 'login') {
+                tabLogin.classList.add('active');
+                tabSignup.classList.remove('active');
+                loginPane.classList.remove('hidden-pane');
+                signupPane.classList.add('hidden-pane');
+            } else {
+                tabSignup.classList.add('active');
+                tabLogin.classList.remove('active');
+                signupPane.classList.remove('hidden-pane');
+                loginPane.classList.add('hidden-pane');
+            }
+        }
+
+        function handleAuth(event) {
+            event.preventDefault();
+            window.location.href = 'home.html';
+        }
+
+        function handleGoogleResponse(response) {
+            if (response.credential) {
+                window.location.href = 'home.html';
+            }
+        }
+    </script>
     
     <!-- GoatCounter Analytics -->
     <script data-goatcounter="https://uefiglobal.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
