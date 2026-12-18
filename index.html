@@ -15,7 +15,8 @@
     
     <!-- Google Auth -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    
+    <!-- Supabase Client SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         /* === GLOBAL VARIABLES & RESET === */
         :root {
@@ -1928,92 +1929,7 @@
             </div>
         </div>
     </div>
-
-    <!-- JAVASCRIPT -->
-    <script>
-        // Immediately Trigger Login/Signup Modal Once Per Session
-        window.addEventListener('DOMContentLoaded', () => {
-            if (!sessionStorage.getItem('uefi_initial_auth_seen')) {
-                setTimeout(() => {
-                    openAuthModal('signup'); // Opens the modal immediately upon first landing
-                    sessionStorage.setItem('uefi_initial_auth_seen', 'true');
-                }, 500);
-            }
-        });
-
-        // 1. 10-Second Lead Popup Logic
-        const popup = document.getElementById('leadPopup');
-        const emailInput = document.getElementById('popupEmail');
-
-        setTimeout(() => {
-            if (!sessionStorage.getItem('uefi_popup_seen')) {
-                popup.classList.add('active');
-            }
-        }, 10000); // 10 seconds
-
-        function closePopup() {
-            popup.classList.remove('active');
-            sessionStorage.setItem('uefi_popup_seen', 'true');
-        }
-
-        function continueFromPopup() {
-            const email = emailInput.value;
-            closePopup();
-            openAuthModal('signup');
-            if (email) {
-                document.querySelector('#signupViewPane input[type="email"]').value = email;
-            }
-        }
-
-        // 2. Features Tab Switcher
-        function switchTab(btn, imageSrc) {
-            document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
-            btn.classList.add('active');
-            // document.getElementById('featureImage').src = imageSrc;
-        }
-
-        // 3. Authentication Modal Logic
-        const authModal = document.getElementById('authModal');
-        const loginPane = document.getElementById('loginViewPane');
-        const signupPane = document.getElementById('signupViewPane');
-        const tabLogin = document.getElementById('tabBtnLogin');
-        const tabSignup = document.getElementById('tabBtnSignup');
-
-        function openAuthModal(mode) {
-            authModal.classList.add('active');
-            switchAuthMode(mode);
-        }
-
-        function closeAuthModal() {
-            authModal.classList.remove('active');
-        }
-
-        function switchAuthMode(mode) {
-            if (mode === 'login') {
-                tabLogin.classList.add('active');
-                tabSignup.classList.remove('active');
-                loginPane.classList.remove('hidden-pane');
-                signupPane.classList.add('hidden-pane');
-            } else {
-                tabSignup.classList.add('active');
-                tabLogin.classList.remove('active');
-                signupPane.classList.remove('hidden-pane');
-                loginPane.classList.add('hidden-pane');
-            }
-        }
-
-        function handleAuth(event) {
-            event.preventDefault();
-            window.location.href = 'home.html';
-        }
-
-        function handleGoogleResponse(response) {
-            if (response.credential) {
-                window.location.href = 'home.html';
-            }
-        }
-    </script>
-
+    
     <!-- GoatCounter Analytics -->
     <script data-goatcounter="https://uefiglobal.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
